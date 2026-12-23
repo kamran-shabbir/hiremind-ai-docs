@@ -12,6 +12,7 @@ servers:
 security: []
 tags:
   - name: health
+  - name: resumes
 paths:
   /health:
     get:
@@ -26,6 +27,34 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
         "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/resumes/analyze:
+    post:
+      tags: [resumes]
+      operationId: analyzeResume
+      summary: Extract candidate summary, skills, fit score, and highlights from resume text
+      security:
+        - internalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumeAnalyzeRequest"
+      responses:
+        "200":
+          description: Structured resume analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeAnalyzeResponse"
+        "401":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+        "502":
           $ref: "#/components/responses/Error"
 components:
   securitySchemes:
@@ -55,6 +84,73 @@ components:
         version:
           type: string
           example: 0.1.0
+    ResumeAnalyzeRequest:
+      type: object
+      required: [targetRole, resumeText]
+      properties:
+        candidateName:
+          type: [string, "null"]
+          maxLength: 120
+          example: Ada Lovelace
+        targetRole:
+          type: string
+          minLength: 2
+          maxLength: 200
+          example: Senior Full-Stack Engineer
+        resumeText:
+          type: string
+          minLength: 20
+          maxLength: 20000
+          example: "Ada Lovelace. 6 years of experience building TypeScript, React, Node.js, NestJS, and PostgreSQL applications on AWS."
+    ResumeAnalyzeResponse:
+      type: object
+      required:
+        - candidateName
+        - targetRole
+        - summary
+        - skills
+        - experienceYears
+        - fitScore
+        - highlights
+        - model
+        - promptVersion
+      properties:
+        candidateName:
+          type: [string, "null"]
+          example: Ada Lovelace
+        targetRole:
+          type: string
+          example: Senior Full-Stack Engineer
+        summary:
+          type: string
+          example: Full-stack engineer with 6 years of experience across TypeScript, React, NestJS, and PostgreSQL.
+        skills:
+          type: array
+          items:
+            type: string
+          example: [TypeScript, React, Node.js, NestJS, PostgreSQL, AWS]
+        experienceYears:
+          type: [number, "null"]
+          minimum: 0
+          example: 6
+        fitScore:
+          type: number
+          minimum: 0
+          maximum: 100
+          example: 86
+        highlights:
+          type: array
+          items:
+            type: string
+          example:
+            - "Matched core technical skills: TypeScript, React, Node.js, NestJS, PostgreSQL, AWS"
+            - "Estimated 6 years of relevant experience"
+        model:
+          type: string
+          example: fake-model
+        promptVersion:
+          type: string
+          example: resume_analyze@v1
     ErrorEnvelope:
       type: object
       required: [error]
