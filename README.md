@@ -10,6 +10,34 @@ This repo is the **source of truth** for system architecture, service responsibi
 | [`hiremind-ai-backend`](https://github.com/kamran-shabbir/hiremind-ai-backend) | NestJS · PostgreSQL · Redis | 3000 |
 | [`hiremind-ai-service`](https://github.com/kamran-shabbir/hiremind-ai-service) | FastAPI · Python | 8000 |
 
+## Running locally (3 terminals)
+
+### 1. AI service (`hiremind-ai-service`, port `8000`)
+```bash
+cd ../ai-service
+cp .env.example .env
+uv run uvicorn app.main:app --reload --port 8000
+```
+Health: `http://localhost:8000/health` · Docs: `http://localhost:8000/docs`
+
+### 2. Backend (`hiremind-ai-backend`, port `3000`)
+```bash
+cd ../backend
+cp .env.example .env
+# Optional right now (required once DB/queue modules are added):
+# docker compose up -d
+npm run start:dev
+```
+Health: `http://localhost:3000/api/v1/health` · Swagger: `http://localhost:3000/api/docs`
+
+### 3. Frontend (`hiremind-ai-frontend`, port `5173`)
+```bash
+cd ../frontend
+cp .env.example .env.local
+npm run dev
+```
+App: `http://localhost:5173`
+
 ## Contents
 | Path | Purpose |
 |---|---|
