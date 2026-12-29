@@ -12,6 +12,7 @@ servers:
 security: []
 tags:
   - name: health
+  - name: screening
 paths:
   /health:
     get:
@@ -26,6 +27,34 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
         "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/screening/rank:
+    post:
+      tags: [screening]
+      operationId: rankCandidates
+      summary: Rank candidates against required job skills
+      security:
+        - internalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScreeningRankRequest"
+      responses:
+        "200":
+          description: Ranked candidates with match scores and recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScreeningRankResponse"
+        "401":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+        "502":
           $ref: "#/components/responses/Error"
 components:
   securitySchemes:
@@ -70,3 +99,96 @@ components:
             details: {}
             requestId:
               type: string
+    CandidateInput:
+      type: object
+      required: [id, name, resumeText]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          example: cand-1
+        name:
+          type: string
+          minLength: 1
+          example: Ada Lovelace
+        resumeText:
+          type: string
+          minLength: 20
+          example: Senior Python and FastAPI engineer with PostgreSQL and Docker experience.
+    ScreeningRankRequest:
+      type: object
+      required: [jobTitle, requiredSkills, candidates]
+      properties:
+        jobTitle:
+          type: string
+          minLength: 2
+          example: Senior Backend Engineer
+        requiredSkills:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+          example: [Python, FastAPI, PostgreSQL]
+        candidates:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/CandidateInput"
+    RankedCandidate:
+      type: object
+      required:
+        - id
+        - name
+        - matchScore
+        - matchedSkills
+        - missingSkills
+        - recommendation
+        - rationale
+      properties:
+        id:
+          type: string
+          example: cand-1
+        name:
+          type: string
+          example: Ada Lovelace
+        matchScore:
+          type: number
+          minimum: 0
+          maximum: 100
+          example: 100
+        matchedSkills:
+          type: array
+          items:
+            type: string
+          example: [Python, FastAPI, PostgreSQL]
+        missingSkills:
+          type: array
+          items:
+            type: string
+          example: []
+        recommendation:
+          type: string
+          enum: [strong_fit, potential, weak_fit]
+          example: strong_fit
+        rationale:
+          type: string
+          example: Matched 3 of 3 required skills (Python, FastAPI, PostgreSQL).
+    ScreeningRankResponse:
+      type: object
+      required: [jobTitle, rankings, model, promptVersion]
+      properties:
+        jobTitle:
+          type: string
+          example: Senior Backend Engineer
+        rankings:
+          type: array
+          items:
+            $ref: "#/components/schemas/RankedCandidate"
+        model:
+          type: string
+          example: fake-model
+        promptVersion:
+          type: string
+          example: candidate_rank@v1
